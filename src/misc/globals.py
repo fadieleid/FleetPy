@@ -39,7 +39,6 @@ G_INIT_STATE_SCENARIO = "initial_state_scenario"
 G_ENERGY_EMISSIONS = "co2_per_kWh"
 G_OP_SHARE_FC = "eval_share_daily_fix_cost"
 G_PV_G_CO2_KM = "pV_emissions"
-G_BP_INFRA_NAME = "boardingpoint_infra_name"
 G_INFRA_NAME = "infra_structure_name"
 G_INFRA_DEP = "infra_depot_file"
 G_INFRA_PBCS = "infra_public_cs_file"
@@ -304,9 +303,10 @@ G_MULTIOP_EVAL_LOOKAHEAD = "op_mulitop_eval_lookahead_t"
 G_MULTIOP_EXCH_AC_OBS_TIME = "op_multiop_exchange_asscost_observation_time"
 G_MULTIOP_EXCH_AC_STD_WEIGHT = "op_multiop_exchange_asscost_std_weight"
 
-#multiple boarding points
-G_BP_MAX_DIS = "bp_max_walking_distance"
-G_BP_MAX_BPS = "bp_max_bp_to_consider"
+#boarding points
+G_BP_INFRA_NAME = "op_boardingpoint_infra_name"
+# G_BP_MAX_DIS = "bp_max_walking_distance"
+# G_BP_MAX_BPS = "bp_max_bp_to_consider"
 
 # aimsun api
 G_AIMSUN_STAT_INT = "aimsun_statistics_interval"
@@ -761,6 +761,11 @@ def get_directory_dict(scenario_parameters, list_operator_dicts, abs_fleetpy_dir
             if dirs.get(op_key) is None:
                 dirs[op_key] = {}
             dirs[op_key][G_DIR_NETWORK] = os.path.join(dirs[G_DIR_DATA], "networks", op_nw_name)
+        if op_dict.get(G_BP_INFRA_NAME):
+            op_bp_name = op_dict[G_BP_INFRA_NAME]
+            if dirs.get(op_key) is None:
+                dirs[op_key] = {}
+            dirs[op_key][G_DIR_BP] = os.path.join(dirs[G_DIR_DATA], "infra", op_bp_name, op_nw_name)
         if op_dict.get(G_RA_OP_ZONE_SYSTEM):
             if dirs.get(op_key) is None:
                 dirs[op_key] = {}

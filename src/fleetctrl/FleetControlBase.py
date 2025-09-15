@@ -283,6 +283,15 @@ class FleetControlBase(metaclass=ABCMeta):
             self.dyn_fleet_sizing = None
             prt_strategy_str += f"\t Dynamic Fleet Sizing: None\n"
 
+        # boarding points
+        # ----------------
+        self.boarding_point_infra = None
+        if operator_attributes.get(G_BP_INFRA_NAME):
+            from src.infra.BoardingPointInfrastructure import BoardingPointInfrastructure
+            self.boarding_point_infra = BoardingPointInfrastructure(dir_names[G_DIR_BP],
+                                                                    self.routing_engine, load_preprocessed=True)
+            prt_strategy_str += f"\t Boarding Points: {operator_attributes[G_BP_INFRA_NAME]}\n"
+
         # log and print summary of additional strategies
         self.skip_output = True if scenario_parameters.get(G_SKIP_OUTPUT, 0) > 0 else False
         LOG.info(prt_strategy_str)

@@ -98,11 +98,22 @@ class PoolingInsertionHeuristicOnly(FleetControlBase):
         t0 = time.perf_counter()
         LOG.debug(f"Incoming request {rq.__dict__} at time {sim_time}")
         self.sim_time = sim_time
-        prq = PlanRequest(rq, self.routing_engine, min_wait_time=self.min_wait_time,
-                          max_wait_time=self.max_wait_time,
-                          max_detour_time_factor=self.max_dtf, max_constant_detour_time=self.max_cdt,
-                          add_constant_detour_time=self.add_cdt, min_detour_time_window=self.min_dtw,
-                          boarding_time=self.const_bt)
+        if self.boarding_point_infra is None:
+            prq = PlanRequest(rq, self.routing_engine, min_wait_time=self.min_wait_time,
+                            max_wait_time=self.max_wait_time,
+                            max_detour_time_factor=self.max_dtf, max_constant_detour_time=self.max_cdt,
+                            add_constant_detour_time=self.add_cdt, min_detour_time_window=self.min_dtw,
+                            boarding_time=self.const_bt)
+        else:
+            pu_pos, walking_distance_pu = self.boarding_point_infra.return_boarding_points_in_walking_range(rq.o_pos, 10000000000, max_boarding_points=1, return_nearest_else=True)[0]
+            walking_time_pu = walking_distance_pu / 1.2 # assuming 1.2 m/s walking speed
+            do_pos, walking_distance_do = self.boarding_point_infra.return_boarding_points_in_walking_range(rq.d_pos, 10000000000, max_boarding_points=1, return_nearest_else=True)[0]
+            walking_time_do = walking_distance_do / 1.2 # assuming 1.2 m/s walking speed
+            prq = PlanRequest(rq, self.routing_engine, min_wait_time=self.min_wait_time + walking_time_pu,
+                            max_wait_time=self.max_wait_time + walking_time_pu,
+                            max_detour_time_factor=self.max_dtf, max_constant_detour_time=self.max_cdt,
+                            add_constant_detour_time=self.add_cdt, min_detour_time_window=self.min_dtw,
+                            boarding_time=self.const_bt, pickup_pos=pu_pos, dropoff_pos=do_pos, walking_time_start=walking_time_pu, walking_time_end=walking_time_do)
 
         rid_struct = rq.get_rid_struct()
         self.rq_dict[rid_struct] = prq
@@ -262,6 +273,9 @@ class PoolingInsertionHeuristicOnly(FleetControlBase):
             #          G_OFFER_FARE: int(prq.init_direct_td * self.dist_fare + self.base_fare)}
             offer = TravellerOffer(prq.get_rid_struct(), self.op_id, pu_time - prq.rq_time, do_time - pu_time,
                                    self._compute_fare(simulation_time, prq, assigned_vehicle_plan))
+            if prq.walking_time_start != 0 or prq.walking_time_end != 0:
+                add_offer = {"access_walking_time": prq.walking_time_start, "egress_walking_time": prq.walking_time_end}
+                offer.extend_offer(add_offer)
             prq.set_service_offered(offer)  # has to be called
         else:
             offer = self._create_rejection(prq, simulation_time)
